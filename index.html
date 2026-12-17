@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hash Cracking & Salting Lab</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1120;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.2);
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      padding: 2rem 1.25rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    header h1 span {
+      color: var(--accent);
+    }
+
+    header p {
+      max-width: 680px;
+      margin: 0.6rem auto 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    main {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      flex: 1;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: var(--font-mono);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-wrap {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.85rem;
+      border-radius: 8px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .slider-header strong {
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .hash-output-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      word-break: break-all;
+      margin-top: 0.6rem;
+    }
+
+    .hash-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .pill {
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill strong {
+      color: var(--text);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 0.5rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.55rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
+
+    tr.match-row td {
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.9rem;
+    }
+
+    button {
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s, background 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b1120;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .status-banner {
+      margin-top: 0.9rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .status-danger {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+    }
+
+    .status-success {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+    }
+
+    .status-warning {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 0.6rem 0;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.35s ease, background 0.35s ease;
+      background: var(--danger);
+    }
+
+    .log-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      max-height: 165px;
+      overflow-y: auto;
+      margin-top: 0.75rem;
+      color: var(--muted);
+    }
+
+    .log-box .hit {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .log-box .safe {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 1.25rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: var(--surface-alt);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hash Cracking & <span>Salting Lab</span></h1>
+    <p>Explore how cryptographic hashing transforms passwords, why unsalted hashes fall instantly to rainbow tables, and how unique salts plus key stretching slow attackers down.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Configure Password & Defenses <span class="badge">Real SHA-256</span></h2>
+      <div class="controls-grid">
+        <div>
+          <label for="passwordInput">Test Password</label>
+          <input type="text" id="passwordInput" value="dragon123" placeholder="Type any password..." />
+        </div>
+
+        <div>
+          <label for="presetSelect">Quick Presets</label>
+          <select id="presetSelect">
+            <option value="dragon123">dragon123 (Weak - in dictionary)</option>
+            <option value="password">password (Very weak - #1 breached)</option>
+            <option value="qwerty2026">qwerty2026 (Weak pattern)</option>
+            <option value="Tr0ub4dor&3">Tr0ub4dor&3 (Medium - complex)</option>
+            <option value="correct-horse-battery-staple">correct-horse-battery-staple (Strong passphrase)</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Per-User Salt Defense</label>
+          <label class="toggle-row" for="saltToggle">
+            <input type="checkbox" id="saltToggle" />
+            <span>Enable random 16-byte salt</span>
+          </label>
+        </div>
+
+        <div class="slider-wrap">
+          <div class="slider-header">
+            <span>Key Stretching Rounds</span>
+            <strong id="roundsLabel">1 round (fast hash)</strong>
+          </div>
+          <input type="range" id="roundsSlider" min="1" max="5" step="1" value="1" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-secondary" id="regenSaltBtn">Regenerate Salt</button>
+        <button class="btn-primary" id="runCrackBtn">Simulate Dictionary / Rainbow Attack</button>
+      </div>
+
+      <div class="hash-output-box" id="hashOutput">Computing SHA-256 digest...</div>
+
+      <div class="hash-meta">
+        <span class="pill">Salt: <strong id="saltDisplay">None (Unsalted!)</strong></span>
+        <span class="pill">Work Factor: <strong id="workFactorDisplay">1x</strong></span>
+        <span class="pill">Est. GPU Crack Cost: <strong id="gpuRateDisplay">~10 Billion/sec</strong></span>
+      </div>
+
+      <div class="meter-track">
+        <div class="meter-fill" id="defenseMeter"></div>
+      </div>
+      <div id="defenseVerdict" class="status-banner status-danger">
+        Defense Rating: <strong>Critical</strong> — Unsalted fast hashes can be matched instantly with precomputed rainbow tables.
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <h2>2. Database Exposure Simulator</h2>
+        <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 0.5rem;">
+          Both <strong>Alice</strong> and <strong>Bob</strong> chose the exact same password (yours above). Toggle salting to see how an attacker viewing a leaked database spots duplicates.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Salt</th>
+              <th>Stored Hash (truncated)</th>
+            </tr>
+          </thead>
+          <tbody id="dbTableBody"></tbody>
+        </table>
+        <div id="dbInsight" class="status-banner status-danger"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. Live Attack Console</h2>
+        <p style="font-size: 0.88rem; color: var(--muted);">
+          Tests your stored hash against a miniature breached-password wordlist / rainbow table.
+        </p>
+        <div class="log-box" id="attackLog">
+          Click "Simulate Dictionary / Rainbow Attack" to launch an attack against the current hash.
+        </div>
+        <div id="attackResult" class="status-banner" style="display: none;"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    © 2026 Mohammed Salih P. All rights reserved.
+  </footer>
+
+  <script>
+    const WORDLIST = [
+      "123456", "password", "123456789", "qwerty", "abc123",
+      "letmein", "monkey", "dragon123", "baseball", "iloveyou",
+      "trustno1", "sunshine", "master", "welcome", "shadow",
+      "ashley", "football", "jesus", "michael", "ninja",
+      "mustang", "password1", "qwerty2026", "admin123", "superman"
+    ];
+
+    const ROUND_MAP = {
+      1: { iterations: 1, label: "1 round (raw SHA-256)", gpu: "~10 Billion/sec" },
+      2: { iterations: 25, label: "25 rounds (light)", gpu: "~400 Million/sec" },
+      3: { iterations: 150, label: "150 rounds (moderate)", gpu: "~65 Million/sec" },
+      4: { iterations: 600, label: "600 rounds (strong)", gpu: "~16 Million/sec" },
+      5: { iterations: 1800, label: "1,800 rounds (very strong)", gpu: "~5 Million/sec" }
+    };
+
+    const passwordInput = document.getElementById("passwordInput");
+    const presetSelect = document.getElementById("presetSelect");
+    const saltToggle = document.getElementById("saltToggle");
+    const roundsSlider = document.getElementById("roundsSlider");
+    const roundsLabel = document.getElementById("roundsLabel");
+    const regenSaltBtn = document.getElementById("regenSaltBtn");
+    const runCrackBtn = document.getElementById("runCrackBtn");
+    const hashOutput = document.getElementById("hashOutput");
+    const saltDisplay = document.getElementById("saltDisplay");
+    const workFactorDisplay = document.getElementById("workFactorDisplay");
+    const gpuRateDisplay = document.getElementById("gpuRateDisplay");
+    const defenseMeter = document.getElementById("defenseMeter");
+    const defenseVerdict = document.getElementById("defenseVerdict");
+    const dbTableBody = document.getElementById("dbTableBody");
+    const dbInsight = document.getElementById("dbInsight");
+    const attackLog = document.getElementById("attackLog");
+    const attackResult = document.getElementById("attackResult");
+
+    let aliceSalt = generateHexSalt();
+    let bobSalt = generateHexSalt();
+    let currentHash = "";
+
+    function generateHexSalt(bytes = 8) {
+      const arr = new Uint8Array(bytes);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function sha256Hex(str) {
+      const data = new TextEncoder().encode(str);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function stretchedHash(password, salt, iterations) {
+      let current = salt ? `${salt}:${password}` : password;
+      for (let i = 0; i < iterations; i++) {
+        current = await sha256Hex(current);
+      }
+      return current;
+    }
+
+    function shortHash(h) {
+      return `${h.slice(0, 12)}...${h.slice(-8)}`;
+    }
+
+    async function updateLab() {
+      const pw = passwordInput.value;
+      const useSalt = saltToggle.checked;
+      const level = Number(roundsSlider.value);
+      const config = ROUND_MAP[level];
+
+      roundsLabel.textContent = config.label;
+      workFactorDisplay.textContent = `${config.iterations}x`;
+      gpuRateDisplay.textContent = config.gpu;
+
+      const activeSalt = useSalt ? aliceSalt : "";
+      saltDisplay.textContent = useSalt ? activeSalt : "None (Unsalted!)";
+
+      const [aliceH, bobH] = await Promise.all([
+        stretchedHash(pw, useSalt ? aliceSalt : "", config.iterations),
+        stretchedHash(pw, useSalt ? bobSalt : "", config.iterations)
+      ]);
+
+      currentHash = aliceH;
+      hashOutput.textContent = useSalt
+        ? `$sha256$${config.iterations}$${aliceSalt}$${aliceH}`
+        : aliceH;
+
+      // Update DB Table
+      const sameHash = aliceH === bobH;
+      dbTableBody.innerHTML = `
+        <tr class="${sameHash ? "match-row" : ""}">
+          <td><strong>Alice</strong></td>
+          <td class="mono">${useSalt ? aliceSalt : "<em>none</em>"}</td>
+          <td class="mono">${shortHash(aliceH)}</td>
+        </tr>
+        <tr class="${sameHash ? "match-row" : ""}">
+          <td><strong>Bob</strong></td>
+          <td class="mono">${useSalt ? bobSalt : "<em>none</em>"}</td>
+          <td class="mono">${shortHash(bobH)}</td>
+        </tr>
+      `;
+
+      if (sameHash) {
+        dbInsight.className = "status-banner status-danger";
+        dbInsight.innerHTML = "<strong>Duplicate Detected:</strong> Alice and Bob have identical hashes. An attacker who cracks one immediately knows the other's password.";
+      } else {
+        dbInsight.className = "status-banner status-success";
+        dbInsight.innerHTML = "<strong>Unique Hashes:</strong> Different per-user salts produce completely unrelated digests, defeating rainbow tables and hiding duplicate passwords.";
+      }
+
+      // Defense meter
+      let score = 15;
+      if (useSalt) score += 35;
+      score += (level - 1) * 10;
+      if (pw.length >= 12) score += 10;
+      score = Math.min(100, score);
+      defenseMeter.style.width = `${score}%`;
+
+      if (score < 40) {
+        defenseMeter.style.background = "var(--danger)";
+        defenseVerdict.className = "status-banner status-danger";
+        defenseVerdict.innerHTML = "Defense Rating: <strong>Critical</strong> — Unsalted fast hashes can be cracked almost instantly using precomputed rainbow tables.";
+      } else if (score < 75) {
+        defenseMeter.style.background = "var(--warning)";
+        defenseVerdict.className = "status-banner status-warning";
+        defenseVerdict.innerHTML = "Defense Rating: <strong>Moderate</strong> — Salting blocks rainbow tables, but increasing key-stretching rounds makes brute force much harder.";
+      } else {
+        defenseMeter.style.background = "var(--success)";
+        defenseVerdict.className = "status-banner status-success";
+        defenseVerdict.innerHTML = "Defense Rating: <strong>Strong</strong> — Unique salt plus key stretching forces attackers to compute every guess individually and slowly.";
+      }
+    }
+
+    async function runAttack() {
+      const useSalt = saltToggle.checked;
+      const level = Number(roundsSlider.value);
+      const config = ROUND_MAP[level];
+      const target = currentHash;
+
+      attackResult.style.display = "none";
+      attackLog.innerHTML = `<div>[INIT] Starting ${useSalt ? "salted dictionary attack" : "unsalted rainbow-table lookup"} (${WORDLIST.length} candidates)...</div>`;
+      runCrackBtn.disabled = true;
+
+      const t0 = performance.now();
+      let cracked = null;
+
+      for (let i = 0; i < WORDLIST.length; i++) {
+        const candidate = WORDLIST[i];
+        const guessSalt = useSalt ? aliceSalt : "";
+        const h = await stretchedHash(candidate, guessSalt, config.iterations);
+
+        if (h === target) {
+          cracked = candidate;
+          attackLog.innerHTML += `<div class="hit">[MATCH] #${i + 1} "${candidate}" -> ${shortHash(h)}</div>`;
+          break;
+        } else {
+          attackLog.innerHTML += `<div>[MISS]  #${i + 1} "${candidate}" -> ${shortHash(h)}</div>`;
+        }
+        attackLog.scrollTop = attackLog.scrollHeight;
+      }
+
+      const elapsed = (performance.now() - t0).toFixed(1);
+      attackResult.style.display = "block";
+
+      if (cracked !== null) {
+        attackResult.className = "status-banner status-danger";
+        attackResult.innerHTML = `<strong>Cracked in ${elapsed} ms!</strong> Password recovered: <code>${cracked}</code>. Even with salting, weak dictionary passwords can be guessed if an attacker gets the salt.`;
+      } else {
+        attackResult.className = "status-banner status-success";
+        attackResult.innerHTML = `<strong>Not found after ${elapsed} ms.</strong> The password was not in the small wordlist, and ${useSalt ? "salting prevented precomputed lookups." : "however, an unsalted hash is still exposed to larger rainbow tables."}`;
+      }
+
+      runCrackBtn.disabled = false;
+    }
+
+    presetSelect.addEventListener("change", () => {
+      passwordInput.value = presetSelect.value;
+      updateLab();
+    });
+    passwordInput.addEventListener("input", updateLab);
+    saltToggle.addEventListener("change", updateLab);
+    roundsSlider.addEventListener("input", updateLab);
+    regenSaltBtn.addEventListener("click", () => {
+      aliceSalt = generateHexSalt();
+      bobSalt = generateHexSalt();
+      updateLab();
+    });
+    runCrackBtn.addEventListener("click", runAttack);
+
+    updateLab();
+  </script>
+</body>
+</html>
